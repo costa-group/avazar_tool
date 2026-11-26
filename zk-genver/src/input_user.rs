@@ -27,6 +27,7 @@ pub struct Input {
     pub check_equivalence: Option<PathBuf>,
     pub check_correctness: Option<PathBuf>,
     pub report_output: Option<PathBuf>,
+    pub json_output: Option<PathBuf>
 }
 
 
@@ -55,6 +56,7 @@ impl Input {
         let check_correctness = input_processing::get_check_correctness(&matches)?;
         let limit_size = input_processing::get_limit_size(&matches)?;
         let report_output = input_processing::get_report_output(&matches);
+        let json_output = input_processing::get_json_output(&matches);
 
         Result::Ok(Input {
             input_r1cs,
@@ -78,6 +80,7 @@ impl Input {
             check_equivalence,
             check_correctness,
             report_output,
+            json_output
         })
     }
 }
@@ -321,6 +324,10 @@ mod input_processing {
         matches.value_of("report").map(|s| PathBuf::from(s))
     }
 
+    pub fn get_json_output(matches: &ArgMatches) -> Option<PathBuf> {
+        matches.value_of("json").map(|s| PathBuf::from(s))
+    }
+
     pub fn view() -> ArgMatches<'static> {
         App::new("ZK-GENVER")
             .about("General modular verifier for ZK-circuits")
@@ -494,6 +501,15 @@ mod input_processing {
                     .takes_value(true)
                     .hidden(false)
                     .help("Path to write a JSON report with all results and statistics")
+                    .display_order(900)
+            )
+
+            .arg(
+                Arg::with_name("json")
+                    .long("json")
+                    .takes_value(true)
+                    .hidden(false)
+                    .help("Path to write a JSON report with the results of the nodes")
                     .display_order(900)
             )
             .get_matches()

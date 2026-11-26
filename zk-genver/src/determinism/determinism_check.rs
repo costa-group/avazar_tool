@@ -15,7 +15,9 @@ use crate::processing_utils::*;
 use crate::report;
 use utils::read_correspondence::read_signal_correspondence;
 use solvers_interface::PossibleResult::VERIFIED;
-
+use std::fs::File;
+use std::io::BufWriter;
+use std::path::Path;
 
 pub struct ResultInfoDeterminism{
     previously_verified_nodes: HashSet<usize>,
@@ -193,6 +195,10 @@ pub fn prove_safety(user_input: Input) -> Result<(), ()> {
     if let Some(report_path) = &user_input.report_output {
         let rep = build_determinism_report(&user_input, &results, &structure, &nodeid2pos);
         report::write_report(&rep, report_path);
+    }
+
+    if let Some(json_output) = &user_input.json_output {
+        export_to_json_results(&results, json_output)
     }
 
     Result::Ok(())
@@ -729,6 +735,37 @@ fn build_determinism_report(
         nodes,
         failed_templates,
     }
+}
+
+
+fn export_to_json_results(
+    results: &ResultInfoDeterminism,
+    file_name: &Path,
+){
+    let mut map_results = HashMap::new();
+    for (node, value) in &results.studied_nodes{
+        match value{
+            PossibleResult::VERIFIED =>{
+                map_results.insert(node, "verified");
+            },
+            PossibleResult::UNKNOWN =>{
+                map_results.insert(node, "unknown");
+            },
+            PossibleResult::FAILED =>{
+                map_results.insert(node, "failed");
+            },
+            PossibleResult::NOSTUDIED =>{
+                map_results.insert(node, "verified");
+            },
+            PossibleResult::NOTHING =>{
+                map_results.insert(node, "verified");
+            }
+        }
+    }
+
+    let file = File::create(file_name).unwrap();
+    let writer = BufWriter::new(file);
+    let _ = serde_json::to_writer_pretty(writer, &map_results);
 }
 
 fn print_pretty_results(
